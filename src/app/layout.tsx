@@ -16,7 +16,7 @@ const bricolage = Bricolage_Grotesque({
 });
 
 export const metadata: Metadata = {
-  title: "setlist — a record for every moment",
+  title: "record — a record for every moment",
   description:
     "AI-curated playlists for any occasion. Tell us the moment, we'll cut you a record.",
 };

@@ -35,33 +35,33 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showShareCard, setShowShareCard] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
 
   const saveAsImage = async () => {
-    console.log("[save] button clicked");
-    console.log("[save] cardRef.current:", cardRef.current);
-    console.log("[save] result exists:", !!result);
-    if (!cardRef.current || !result) {
-      console.log("[save] EARLY RETURN — missing cardRef or result");
-      return;
-    }
+    if (!result) return;
     setSaving(true);
+    setShowShareCard(true);
+    // Wait for the share card to mount + fonts to load
+    await new Promise((r) => setTimeout(r, 100));
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
     try {
-      console.log("[save] calling toPng...");
+      if (!cardRef.current) throw new Error("Card not mounted");
       const dataUrl = await toPng(cardRef.current, {
         backgroundColor: "#FBF8F1",
         pixelRatio: 2,
         cacheBust: true,
       });
-      console.log("[save] got dataUrl, length:", dataUrl.length);
       const link = document.createElement("a");
       link.download = `${result.title.replace(/\s+/g, "-").toLowerCase()}.png`;
       link.href = dataUrl;
       link.click();
-      console.log("[save] download triggered:", link.download);
     } catch (err) {
       console.error("[save] FAILED:", err);
     } finally {
+      setShowShareCard(false);
       setSaving(false);
     }
   };
@@ -106,7 +106,7 @@ export default function Home() {
 
       <header className="px-5 md:px-10 py-4 flex items-center justify-between border-b border-border/60">
         <span className="text-[11px] uppercase tracking-[0.25em] font-semibold text-ink">
-          setlist
+          record
         </span>
         <span className="text-[11px] uppercase tracking-[0.25em] text-mute text-right">
           the perfect tracks for the moment
@@ -361,22 +361,35 @@ export default function Home() {
             </div>
           </section>
 
-          {/* Hidden share card — vertical layout for image export */}
+          {/* Share card — only mounted during save, briefly visible */}
+          {showShareCard && (
+          <div
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: "rgba(0,0,0,0.4)",
+              zIndex: 100,
+              display: "flex",
+              alignItems: "flex-start",
+              justifyContent: "center",
+              overflow: "auto",
+              padding: "20px",
+            }}
+          >
           <div
             ref={cardRef}
             aria-hidden="true"
             className="bg-paper px-20 py-20"
             style={{
-              position: "fixed",
-              top: "-99999px",
-              left: "0",
               width: "1080px",
-              pointerEvents: "none",
-              zIndex: -1,
+              flexShrink: 0,
             }}
           >
             <div className="flex items-center justify-between text-[13px] uppercase tracking-[0.25em] mb-16">
-              <span className="font-bold text-ink">setlist</span>
+              <span className="font-bold text-ink">record</span>
               <span className="text-mute">{result.occasion}</span>
             </div>
 
@@ -498,9 +511,11 @@ export default function Home() {
             </div>
 
             <div className="mt-16 text-center text-[11px] uppercase tracking-[0.3em] text-mute/70">
-              setlist · cue your moment
+              record · cue your moment
             </div>
           </div>
+          </div>
+          )}
         </main>
       )}
     </>
